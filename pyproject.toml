@@ -4,12 +4,12 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "linkengine"
-version = "1.1.1"
+version = "1.1.2"
 description = "Recognize, parse and normalize Italian legal citations into stable identifiers (URN-NIR / ECLI / CELEX / PRAX)."
 readme = "README.md"
 license = { text = "Apache-2.0" }
 requires-python = ">=3.8"
-authors = [{ name = "The linkengine authors", email = "giovannipiccioli@gmail.com" }]
+authors = [{ name = "Giovanni Piccioli", email = "giovannipiccioli@gmail.com" }]
 keywords = ["legal", "citations", "italian-law", "nlp", "urn-nir", "ecli", "celex", "legal-tech"]
 classifiers = [
     "Development Status :: 4 - Beta",
@@ -26,8 +26,8 @@ test = ["pytest"]
 notebook = ["jupyter", "pandas"]
 
 [project.urls]
-Homepage = "https://github.com/your-org/linkengine"
-Repository = "https://github.com/your-org/linkengine"
+Homepage = "https://github.com/giovannipiccioli/linkengine"
+Repository = "https://github.com/giovannipiccioli/linkengine"
 
 [tool.setuptools]
 packages = ["linkengine"]

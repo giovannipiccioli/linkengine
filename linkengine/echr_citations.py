@@ -24,7 +24,8 @@ import re
 from dataclasses import dataclass, field
 from typing import List
 
-from .echr import STATE_ALT, fold, parties_field, state_code
+from .echr import STATE_ALT, parties_field, state_code
+from .text import fold
 
 I = re.I
 

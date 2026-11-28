@@ -453,7 +453,7 @@ class LinkEngine:
             )
         else:
             self.default_context = default_context
-        # Retained as public compatibility attributes. New code should use default_context.
+        # The constructor shortcuts stay readable as attributes, resolved against default_context.
         self.default_authority = self.default_context.authority
         # region assigned to a regional law cited without a region name ("l. reg. n. 4/2007").
         # Accepts a region name ("Campania") or its urn segment ("campania").

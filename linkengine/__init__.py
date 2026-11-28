@@ -29,7 +29,6 @@ Public API::
     annotate_html(text, page=True)                # -> a complete standalone HTML document
     reference_anchors(text, result)               # -> [(start, end, [rows…])] to build your own
 
-``runner.run_linkengine_string(text)`` returns a pipe-separated CSV view of the rows.
 """
 from .context import DocumentContext
 from .engine import LinkEngine, civil_court_ecli

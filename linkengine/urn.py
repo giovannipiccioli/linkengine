@@ -14,7 +14,6 @@ and ``geo.py``.
 from __future__ import annotations
 
 import re
-import unicodedata
 
 from . import catalog
 from .geo import (AUTONOMOUS_TAX_CITY_TO_GEO, AUTONOMOUS_TAX_GEO_NAMES, city_name,
@@ -24,14 +23,13 @@ from .normalize import (build_nir, build_regional_nir, build_celex, build_celex_
 from .aliases import ALIAS_NIR, ALIAS_CELEX, alias_nir
 from .act_kinds import display_name_for_nir
 from . import echr
+from .text import fold
 
 _CASE_ID_RE = re.compile(r"([ct])\D*(\d+)\s*/\s*(\d{4})", re.I)
 
 
 def _norm_prax_label(value) -> str:
-    text = unicodedata.normalize("NFKD", _g_value(value))
-    text = "".join(ch for ch in text if not unicodedata.combining(ch))
-    return re.sub(r"\s+", " ", text).strip().casefold()
+    return re.sub(r"\s+", " ", fold(_g_value(value))).strip()
 
 
 def _g_value(value) -> str:
@@ -220,7 +218,6 @@ def _num_sez_year(text, min_year=1940, max_year=2030):
     return num, yr
 
 
-_GIP_GUP = re.compile(r'\bG\.?\s*(?:I|U)\.?\s*P\.?\b\s*(?:del\s+)?tr', re.IGNORECASE)
 _TAX_CITY_CODE_FIXUP = {"G479": "PU", "D704": "FC", "F023": "MS", "B832": "MS", "L746": "VB"}
 _TWO_LETTER_GEO = catalog.FIRST_GRADE_TAX_AUTHORITIES | {"CORTE_APPELLO"}
 _DATE_ONLY_DECREE_PREFIX = {

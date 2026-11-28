@@ -199,7 +199,6 @@ ACT_KINDS: Tuple[ActKind, ...] = (
 
 
 ACT_KIND_BY_CODE: Dict[str, ActKind] = {kind.code: kind for kind in ACT_KINDS}
-ACT_KIND_BY_ENGINE_PAIR: Dict[NirPair, ActKind] = {kind.engine_pair: kind for kind in ACT_KINDS}
 
 _ACT_KIND_BY_EXACT_NIR: Dict[NirPair, ActKind] = {}
 for _kind in ACT_KINDS:

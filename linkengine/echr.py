@@ -29,11 +29,12 @@ from __future__ import annotations
 import gzip
 import os
 import re
-import unicodedata
 from collections import defaultdict
 from dataclasses import dataclass, field
 from difflib import SequenceMatcher
 from typing import Dict, Iterable, List, Optional, Sequence, Tuple
+
+from .text import fold
 
 # ── states ────────────────────────────────────────────────────────────────────
 # HUDOC respondent code -> spellings met in Italian prose, English and French; the first is
@@ -93,17 +94,6 @@ STATE_NAMES: Dict[str, List[str]] = {
     "LVA": ["Lettonia", "Latvia", "Lettonie"],
     "EST": ["Estonia", "Estonie"],
 }
-
-_FOLD_MAP = str.maketrans({
-    "ł": "l", "Ł": "L", "ø": "o", "Ø": "O", "đ": "d", "Đ": "D", "ð": "d", "þ": "th",
-    "ı": "i", "İ": "I", "æ": "ae", "Æ": "AE", "œ": "oe", "Œ": "OE", "ß": "ss", "ħ": "h"})
-
-
-def fold(text: str) -> str:
-    """Lower-case, accent-free (ł ø ß þ ı included)."""
-    text = unicodedata.normalize("NFKD", text.translate(_FOLD_MAP))
-    return "".join(c for c in text if not unicodedata.combining(c)).lower()
-
 
 _ALIAS_TO_STATE: Dict[str, str] = {}
 for _iso, _names in STATE_NAMES.items():

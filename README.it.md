@@ -498,7 +498,7 @@ campi.
 
 ```
 testo
- │  recognizers/         date · partizioni · numeri · tipi di atto · autorità ·
+ │  recognizers          date · partizioni · numeri · tipi di atto · autorità ·
  ▼                       alias · convenzioni · leggi di bilancio · leggi regionali  → span tipizzati
 span
  │  assembler            costruisce i frame tipizzati delle citazioni, assegna la titolarità di
@@ -518,6 +518,7 @@ righe con `urn`
 |--------|----------------|
 | `model.py` | il vocabolario degli span (`Entity`, `Span`, `Reference`, `ExtractResult`) e lo schema delle righe di campi |
 | `context.py` | metadati validati, per documento, sull'autorità e sulla geografia |
+| `act_kinds.py` | il registro delle famiglie di atti normativi: un solo record guida riconoscimento, costruzione del NIR canonico e resa testuale |
 | `normativa.py` | contesto validato dell'unità corrente (NIR/CELEX) e risoluzione dei locatori interni |
 | `novelle.py` | classificazione prudente dell'ambito delle novelle, per i soli candidati della modalità normativa |
 | `recognizers.py` | recognizer a espressioni regolari (date, numeri, tipi di atto, autorità, …) → span |
@@ -530,9 +531,9 @@ righe con `urn`
 | `aliases.py` | un record per ciascun alias normativo (riconoscimento + nir/celex + denominazione + ambito) |
 | `conventions.py`, `budget_laws.py` | ricerche parametriche (convenzioni contro le doppie imposizioni; leggi di bilancio annuali) |
 | `geo.py` | province / regioni / comuni ↔ codici (per la geografia degli ECLI) |
+| `text.py` | `fold()`, l'unica regola di minuscolo senza accenti usata per confrontare i nomi |
 | `normalize.py` | costruzione e validazione di URN-NIR e CELEX |
 | `html.py` | `reference_anchors(text)` — dove si colloca ciascuna citazione nel testo; `annotate_html(text, page=…)` — lo stesso, reso come HTML evidenziato |
-| `runner.py` | `run_linkengine_string(text)` → CSV delle righe separato da barre verticali |
 
 Ampliare la copertura è un'operazione localizzata: una nuova autorità va in `catalog.py`, un alias
 in `aliases.py`, uno schema di riconoscimento in `recognizers.py`.
@@ -566,7 +567,7 @@ Il comportamento è fissato da **gold set verificati a mano** (`tests/gold/`), v
 - **gold su documenti interi** — ogni pronuncia di una famiglia di autorità citata in una decisione
   reale, letta a mano e verificata sull'archivio della stessa autorità:
   `gold_corte_conti_docs.jsonl` (20 documenti, 99 citazioni), `gold_giustizia_amm_docs.jsonl`
-  (26 / 100), `gold_corte_cost_docs.jsonl` (15 / 163), `gold_merito_docs.jsonl` (22 / 24) e
+  (26 / 107), `gold_corte_cost_docs.jsonl` (15 / 163), `gold_merito_docs.jsonl` (22 / 32) e
   `gold_cassazione_docs.jsonl` (14 / 176). Elencano tanto le citazioni che il motore non riesce a
   raggiungere quanto quelle che raggiunge, sicché il recall registra fin dove arriva il
   riconoscimento anziché quanto gli è stato chiesto; la precisione è la metà con la soglia
@@ -579,6 +580,10 @@ pytest                          # test unitari + le soglie dei gold set
 python -m tests.goldeval -v     # i punteggi dei gold set, con gli eventuali scarti
 python -m tests.bench_full_docs  # throughput su documenti interi e unità di novella
 ```
+
+`tests/gold/full_document_spans.jsonl` fissa gli span esatti trovati nelle sentenze campione di
+`tests/benchmark_docs/` (si veda il suo README); `tools/full_doc_annotator.py` preannota i nuovi
+documenti e `tools/build_echr_index.py` ricostruisce il dizionario della Corte EDU.
 
 ---
 
@@ -597,14 +602,14 @@ della ricerca, si prega di citare la versione specifica utilizzata.
 
 Formato di citazione consigliato:
 
-Piccioli, Giovanni. linkengine: legal citation recognition and normalization for Italian legal documents. Version 1.1.1. https://github.com/giovannipiccioli/linkengine
+Piccioli, Giovanni. linkengine: legal citation recognition and normalization for Italian legal documents. Version 1.1.2. https://github.com/giovannipiccioli/linkengine
 
 ```bibtex
 @software{linkengine_2026,
   author       = {Piccioli, Giovanni},
   title        = {linkengine: legal citation recognition and normalization for Italian legal documents},
   year         = {2026},
-  version      = {1.1.1},
+  version      = {1.1.2},
   url          = {https://github.com/giovannipiccioli/linkengine},
   note         = {Python library}
 }

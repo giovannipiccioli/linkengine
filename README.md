@@ -491,7 +491,7 @@ and builds each reference's identifier directly from its fields.
 
 ```
 text
- │  recognizers/         dates · partitions · numbers · doctypes · authorities/courts ·
+ │  recognizers          dates · partitions · numbers · doctypes · authorities/courts ·
  ▼                       aliases · conventions · budget laws · regional laws  → typed spans
 spans
  │  assembler            build typed citation frames, assign slot/partition ownership,
@@ -511,6 +511,7 @@ rows with `urn`
 |--------|----------------|
 | `model.py` | the span vocabulary (`Entity`, `Span`, `Reference`, `ExtractResult`) and the feature-row schema |
 | `context.py` | validated per-document court and geographic metadata |
+| `act_kinds.py` | the registry of legislative act families: one record drives recognition, canonical NIR construction and rendering |
 | `normativa.py` | validated current-unit NIR/CELEX context and internal locator resolution |
 | `novelle.py` | conservative amendment-scope classification for normativa-only candidates |
 | `recognizers.py` | regex recognizers (dates, numbers, doctypes, courts, …) → spans |
@@ -524,9 +525,9 @@ rows with `urn`
 | `aliases.py` | one record per legislative alias (recognition + nir/celex + display + scope) |
 | `conventions.py`, `budget_laws.py` | parametrized law lookups (tax treaties; annual budget laws) |
 | `geo.py` | provinces / regions / comuni ↔ codes (for ECLI geography) |
+| `text.py` | `fold()`, the one lower-case, accent-free rule used to compare names |
 | `normalize.py` | URN-NIR / CELEX construction and validation |
 | `html.py` | `reference_anchors(text)` — where each citation sits in the source; `annotate_html(text, page=…)` — the same, rendered as highlighted HTML |
-| `runner.py` | `run_linkengine_string(text)` → pipe-separated CSV of the rows |
 
 Adding coverage is localized: a new court goes in `catalog.py`, an alias in `aliases.py`, a
 recognition pattern in `recognizers.py`.
@@ -556,7 +557,7 @@ The behavior is pinned by **hand-verified gold sets** (`tests/gold/`), scored by
   Court's archive.
 - `gold_giustizia_amm_docs.jsonl` — 26 whole administrative decisions (Consiglio di Stato, ten
   TAR seats, CGARS, TRGA Trento and Bolzano; sentenze, sentenze brevi, ordinanze and pareri),
-  100 citations checked against the Council's 2.8M-entry archive.
+  107 citations checked against the Council's 2.8M-entry archive.
 
   Both are scored as evaluations — precision and recall over the identifiers, gated at the
   measured score rather than at perfection. They state what each citation *should* resolve to,
@@ -571,8 +572,8 @@ The behavior is pinned by **hand-verified gold sets** (`tests/gold/`), scored by
 
 - **whole-document golds** — every ruling of one court family cited in a real decision, read
   by hand and checked against that court's own archive: `gold_corte_conti_docs.jsonl` (20
-  documents, 99 citations), `gold_giustizia_amm_docs.jsonl` (26 / 100),
-  `gold_corte_cost_docs.jsonl` (15 / 163), `gold_merito_docs.jsonl` (22 / 24) and
+  documents, 99 citations), `gold_giustizia_amm_docs.jsonl` (26 / 107),
+  `gold_corte_cost_docs.jsonl` (15 / 163), `gold_merito_docs.jsonl` (22 / 32) and
   `gold_cassazione_docs.jsonl` (14 / 176). They list the
   citations the engine cannot reach as well as the ones it can, so recall records how far the
   recognition gets rather than how much was asked of it; precision is the half gated tightly.
@@ -585,6 +586,10 @@ pytest                          # unit tests + the gold gates
 python -m tests.goldeval -v     # the gold scores, with any misses
 python -m tests.bench_full_docs  # throughput over full documents and amendment units
 ```
+
+`tests/gold/full_document_spans.jsonl` pins the exact spans found in the sample judgments of
+`tests/benchmark_docs/` (see its README); `tools/full_doc_annotator.py` pre-annotates new
+documents for it, and `tools/build_echr_index.py` rebuilds the Corte EDU dictionary.
 
 ---
 
@@ -604,14 +609,14 @@ If you use linkengine in academic work, technical reports, datasets, benchmarks,
 
 Recommended citation pattern:
 
-Piccioli, Giovanni. linkengine: legal citation recognition and normalization for Italian legal documents. Version 1.1.1. https://github.com/giovannipiccioli/linkengine
+Piccioli, Giovanni. linkengine: legal citation recognition and normalization for Italian legal documents. Version 1.1.2. https://github.com/giovannipiccioli/linkengine
 
 ```bibtex
 @software{linkengine_2026,
   author       = {Piccioli, Giovanni},
   title        = {linkengine: legal citation recognition and normalization for Italian legal documents},
   year         = {2026},
-  version      = {1.1.1},
+  version      = {1.1.2},
   url          = {https://github.com/giovannipiccioli/linkengine},
   note         = {Python library}
 }

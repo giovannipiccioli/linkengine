@@ -181,6 +181,13 @@ CIVIL_COURT_AUTHORITIES = {"TRIB", "TRIB_NAPOLI_NORD", "TRIB_MINORENNI", "CORTE_
 # Sentenze and ordinanze share one number series per section, so the giurisdizionale
 # identifier carries no doc-type marker, and the rubrics that decorate such a citation
 # ("n. 7/2007/QM", "n. 11/2023/RGC", "n. 653/2013-A") are NOT part of it.
+#
+# Two archive codes are never emitted although the portal files some decisions under them:
+# SGSEZ (a generic stand-in for every regional giurisdizionale section, ~10% of pre-2021
+# decisions) and SSRR (an inconsistent twin of SSR). A citation produces the named section.
+# SSR, CONS and DEL are both a section and a procedural type ("13SRCSAR-SSR" has SSR as the
+# type), so the slot decides: once a controllo section is known, the token is the type.
+# A controllo citation that does not state its type cannot be recovered and stays unresolved.
 def _corte_conti_regional():
     """The regional sections, one entry per region on each side, so a region is spelled
     once. Trentino-Alto Adige is excluded: it sits in two seats and is spelled out below.
@@ -283,9 +290,9 @@ ECLI_PREFIXES = sorted(ECLI_PREFIX_TO_COURT, key=len, reverse=True)
 # small and obvious — it only has to catch the gross category errors that create false
 # positives, not model the full administrative taxonomy.
 #
-# A **court** (any authority in COURTS / CASELAW_AUTH) issues pronouncements only:
-COURT_DOCTYPES = {"SENT", "ORD", "DECR"}            # sentenza, ordinanza, decreto
-# administrative authorities issue these practice documents. DEL and DIR are handled
+# A **court** (any authority in COURTS / CASELAW_AUTH) issues pronouncements only: the gate
+# is ``assembler.CASELAW_DOCTYPE``, widened per court by COURT_EXTRA_DOCTYPES above.
+# Administrative authorities issue these practice documents. DEL and DIR are handled
 # contextually because they can also identify municipal/EU acts.
 AGENCY_DOCTYPES = {
     "CIRC", "RIS", "INTERPELLO", "PROVV", "PARERE", "NOTA", "DET",

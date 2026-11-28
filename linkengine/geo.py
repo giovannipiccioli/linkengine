@@ -14,12 +14,12 @@ ECLI usage:
 from __future__ import annotations
 
 import re
-import unicodedata
+
+from .text import fold
 
 
 def strip_accents(s: str) -> str:
-    return "".join(c for c in unicodedata.normalize("NFD", s)
-                   if unicodedata.category(c) != "Mn").lower().strip()
+    return fold(s).strip()
 
 
 PROVINCE_NAME_TO_CODE = {
@@ -88,16 +88,11 @@ def _alt(names):
 
 # Anchored matchers (used right after a court keyword). Case-insensitive; the source text
 # is accent-stripped before matching so "Forlì" -> "forli" etc.
-PROVINCE_RE = re.compile(r"^(" + _alt(PROVINCE_NAME_TO_CODE) + r")\b", re.IGNORECASE)
 REGION_RE = re.compile(r"^(" + _alt(REGION_NAME_TO_CODE) + r")\b", re.IGNORECASE)
 # Capoluogo (targa) names take precedence over the full comune list.
 CITY_RE = re.compile(
     r"^(" + _alt(set(PROVINCE_NAME_TO_CODE) | set(MUNICIPALITY_NAME_TO_CODE)) + r")\b",
     re.IGNORECASE)
-
-
-def province_code(name: str):
-    return PROVINCE_NAME_TO_CODE.get(strip_accents(name))
 
 
 def region_code(name: str):

@@ -3,7 +3,6 @@ strings they must produce."""
 import pytest
 
 from linkengine import DocumentContext, LinkEngine
-from linkengine.runner import run_linkengine_string
 
 ENG = LinkEngine()
 
@@ -137,16 +136,6 @@ def test_date_not_mistaken_for_number_year():
 
 def test_no_reference_in_plain_prose():
     assert ENG.extract("il giudice ha ritenuto fondato il ricorso").rows == []
-
-
-def test_runner_emits_parseable_csv():
-    from linkengine.model import FEATURE_FIELDS
-    raw = run_linkengine_string("art. 43 dpr n. 600/1973")
-    lines = [ln for ln in raw.split("\n") if ln.strip()]
-    assert len(lines) == 1
-    row = dict(zip(FEATURE_FIELDS, [c.strip('"') for c in lines[0].split("|")]))
-    assert row["doc-type"] == "DECR"
-    assert run_linkengine_string("buongiorno a tutti") == "ERROR: No data in output"
 
 
 def test_citation_ids_follow_text_order_and_restart_per_document():
