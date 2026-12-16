@@ -120,7 +120,7 @@ urn_to_text("ECLI:CE:ECHR:2014:0304JUD001864010")
   after a name and before a state is the anchor; the applicant is read leftwards, the date from
   either side, the application number (`ricorso n. 43395/09`), the Court's own ordinal
   (`Scoppola c. Italia (n. 2)`) and the court words around it. CJEU citations
-  (`Commissione c. Italia, C-123/20`) and a state against a state without a court named are
+  (`Commissione c. Italia, C-123/20`) and a state against a state without a court or application number are
   not read.
 * **How it is resolved.** The ECLI is a function of the delivery date and the first application
   number, so a citation with both needs no data. Otherwise the row's `parties` field
@@ -128,11 +128,16 @@ urn_to_text("ECLI:CE:ECHR:2014:0304JUD001864010")
   and its date are looked up in `data/echr_judgments.tsv.gz`, one line per judgment of the HUDOC
   metadata. `tools/build_echr_index.py <folder of echr_*.csv>` rebuilds it.
 * **When there is no `urn`.** A citation that fits no judgment or several (a case with a chamber
-  and a Grand Chamber judgment cited without a date), an application the dictionary does not hold
+  and a Grand Chamber judgment cited without a date or formation), an application the dictionary does not hold
   (an admissibility decision, a Commission report), or a date that matches none of the case's
   judgments. The row keeps its fields; the candidates of an ambiguous one are in
   `result.references[i].attrs["candidates"]`. "Decisione" is not read as an admissibility decision
   (Italian prose uses it for judgments); `(dec.)` and "decisione sulla ricevibilità" are.
+* **Grand Chamber.** An explicit `[GC]` can distinguish judgments on the same application,
+  as in `Vegotex International S.A. c. Belgio [GC], n. 49812/09`. Omitting it leaves the
+  formation unknown. Conflicting parties or joined application numbers leave the URN empty.
+* **Protocols.** `art. 1 Prot. n. 1 CEDU` gives `CONV_EU_DIR_UOMO_P1~art1`, distinct from
+  the Convention's `CONV_EU_DIR_UOMO~art1`. The citation must identify the Convention.
 * **A weak candidate** — no court named, no date, no application number — is kept only if the
   dictionary names its judgment (`Ferrazzini c. Italia` yes, "le amichevoli contro l'Irlanda" no).
   A pseudonymisation placeholder (`Per_1 c. Portogallo, 29/11/2005`) resolves by date and state.
@@ -609,14 +614,14 @@ If you use linkengine in academic work, technical reports, datasets, benchmarks,
 
 Recommended citation pattern:
 
-Piccioli, Giovanni. linkengine: legal citation recognition and normalization for Italian legal documents. Version 1.1.2. https://github.com/giovannipiccioli/linkengine
+Piccioli, Giovanni. linkengine: legal citation recognition and normalization for Italian legal documents. Version 1.2.0. https://github.com/giovannipiccioli/linkengine
 
 ```bibtex
 @software{linkengine_2026,
   author       = {Piccioli, Giovanni},
   title        = {linkengine: legal citation recognition and normalization for Italian legal documents},
   year         = {2026},
-  version      = {1.1.2},
+  version      = {1.2.0},
   url          = {https://github.com/giovannipiccioli/linkengine},
   note         = {Python library}
 }

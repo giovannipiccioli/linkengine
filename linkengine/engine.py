@@ -95,7 +95,7 @@ def _echr_row(c) -> Dict[str, str]:
     row = empty_row()
     row.update({"text": c.surface, "context": c.surface, "ref-type": "caselaw",
                 "ref-scope": "internazionale", "authority": "CEDU",
-                "doc-type": "" if c.decision else "SENT", "doc-date": c.date,
+                "doc-type": "DEC" if c.decision else "SENT", "doc-date": c.date,
                 "section": "GC" if c.chamber == "GC" else "", "parties": c.parties})
     if c.appnos:                                  # the first application, as number and year
         number, yy = c.appnos[0].split("/")
@@ -108,7 +108,8 @@ def _add_echr_citations(text, rows, refs):
     """Add the Corte EDU citations the party-name recognizer finds.
 
     A citation replaces the row the generic recognizers made of the same words (the "ricorso
-    n." form), and is skipped when it would overlap a row of any other kind. One whose court,
+    n." form). Initials such as "D.M." can also look like a decree. Only an application
+    verified against the parties can replace such a row wholly inside the citation. One whose court,
     date and application number are all unstated (a "weak" candidate: "X c. Italia" and
     nothing else) is kept only when the dictionary names its judgment."""
     found = echr_citations.find_citations(text)
@@ -117,17 +118,21 @@ def _add_echr_citations(text, rows, refs):
     pairs = list(zip(rows, refs))
     for c in found:
         clash = [p for p in pairs if p[1].start < c.end and c.start < p[1].end]
-        if any(p[0]["authority"] != "CEDU" for p in clash):
-            continue
         row = _echr_row(c)
-        row["urn"] = build_urn(row)
+        # The public number/year fields hold the first application. Check the whole list.
+        lookup = dict(row, appnos=" ".join(c.appnos)) if len(c.appnos) > 1 else row
+        row["urn"] = build_urn(lookup)
+        if any(r["authority"] != "CEDU" for r, _ in clash):
+            if not (c.appnos and row["urn"] and all(c.start <= ref.start and ref.end <= c.end
+                                                    for _, ref in clash)):
+                continue
         row["url"] = compat_url(row["urn"])
         if not row["urn"] and c.confidence == "weak":
             continue
         pairs = [p for p in pairs if p not in clash]
         ref = Reference(start=c.start, end=c.end, attrs={"text": c.surface, "context": c.surface})
         if not row["urn"]:
-            hits = echr.resolve_row(row).candidates
+            hits = echr.resolve_row(lookup).candidates
             if hits:
                 ref.attrs["candidates"] = [j.ecli for j in hits]
         pairs.append((row, ref))

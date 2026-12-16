@@ -87,13 +87,13 @@ _INNER = {"e", "ed", "and", "et", "&", "di", "del", "della", "dei", "degli", "de
           "zur", "zu", "dos", "das", "do", "ve", "sul", "sulla", "in", "su", "per", "con",
           "altri", "altre", "altro", "others", "autres", "ed altri", "ed altre", "al."}
 _AND_OTHERS = {"altri", "altre", "altro", "others", "autres", "al.", "a."}
-_BLOCK = {"affaire", "case", "arret", "arrêt", "edu", "cedu", "corte", "camera", "chambre", "sezione", "sez", "sez.", "strasburgo",
+_BLOCK = {"affaire", "arret", "arrêt", "edu", "cedu", "corte", "camera", "chambre", "sezione", "sez", "sez.", "strasburgo",
           "gc", "[gc]", "(gc)", "caso", "causa", "sentenza", "sentenze", "sent.", "decisione",
           "decisioni", "ordinanza", "pronuncia", "pronunce", "vedi", "cfr", "cfr.", "cit",
           "cit.", "convenzione", "tribunale", "ricorso", "ric.", "appl.", "n.", "nn.", "n°",
           "ad", "anche", "cioè", "ovvero", "ed.", "pag.", "par.", "paragrafo", "paragrafi",
           "§", "pp.", "p.", "ibidem", "ibid.", "supra", "infra", "europea", "uomo", "diritti"}
-_STARTERS = {"secondo", "come", "vedi", "cfr", "nel", "nella", "nei", "nelle", "con", "per",
+_STARTERS = {"case", "secondo", "come", "vedi", "cfr", "nel", "nella", "nei", "nelle", "con", "per",
              "anche", "ancora", "infine", "inoltre", "così", "si", "ex", "dalla", "dal", "sulla",
              "sul", "caso", "causa", "v.", "cit.", "quindi", "dunque", "ove", "ossia", "oltre",
              "ricordata", "citata", "richiamata", "tra", "fra"}
@@ -101,7 +101,7 @@ _TOKEN = re.compile(r"\S+")
 
 
 def _is_name_token(tok: str) -> bool:
-    core = tok.strip("“”\"«»‘’'.,;:()[]")
+    core = tok.strip("*“”\"«»‘’'.,;:()[]")
     return bool(core) and (core[0].isupper() or bool(re.match(r"\d{1,2}[^\W\d_]", core)))
 
 
@@ -144,7 +144,7 @@ def scan_applicant(text: str, conn_start: int, limit: int = 220):
             # "e"/"and" ("A, B e C", "Abdulaziz, Cabales e Balkandali")
             in_list = any(t.lower().strip(",") in {"e", "ed", "and", "et", "&"} for _, _, t in kept) \
                 and _is_name_token(tok) and low not in _BLOCK
-            if not (in_list or (kept and re.fullmatch(r"[A-Z]\.?,", bare))):
+            if not (in_list or re.fullmatch(r"[A-Z]\.?,", bare)):
                 break
         # "Grande Camera" is the bench, "Grande Stevens" a name
         nxt = toks[i + 1][2].lower().strip(",.;:()[]") if i + 1 < len(toks) else ""
@@ -152,7 +152,7 @@ def scan_applicant(text: str, conn_start: int, limit: int = 220):
             kept.append((s, e, tok))
             i -= 1
             continue
-        if low in _BLOCK or (state_code(low) and not kept):
+        if low in _BLOCK:
             break
         if kept and state_code(low) and i > 0 and _CONNECTOR.fullmatch(toks[i - 1][2].strip(",")):
             break                        # the previous party's respondent: "contro Austria e Löffelmann"
@@ -178,7 +178,7 @@ def scan_applicant(text: str, conn_start: int, limit: int = 220):
             kept.pop(0)
         else:
             break
-    while kept and kept[-1][2].lower().strip(",;") in _INNER and \
+    while kept and kept[-1][2].strip(",;") in _INNER and \
             kept[-1][2].lower().strip(",;") not in _AND_OTHERS:
         kept.pop()
     if not kept or not any(c.isalpha() for _, _, t in kept for c in t):
@@ -229,12 +229,14 @@ def parse_date(raw: str) -> str:
 _ORDINAL_AFTER = re.compile(
     r"^\s*,?\s*(?:\(\s*(?:n\.?|n°|nº|no\.?|nr\.?|nn\.)\s*([1-9]\d?)\s*\)"
     r"|(?:n\.?|n°|nº|no\.?|nr\.?)\s*([1-9])(?![\d/]|\.\d|\s*[,)]?\s*(?:par|§|p\.)))", I)
-_APPNO = r"\d{1,5}\s*/\s*\d{2}(?!\d)"
+_APPNO = r"\d{1,5}\s*/\s*\d{2}(?!\d|\s*/)"       # not the start of 03/11/2022
+_QUALIFIER = re.compile(r"\s*,?\s*(\((?:d[ée][ce]?\.?|GC)\)|\[\s*GC\s*\])", I)
+_GRAND_CHAMBER = re.compile(r"\b(?:grande\s+camera|GC|grand\s+chamber|grande\s+chambre)\b", I)
 _APPNO_DEL = re.compile(r"(?:ricors[oi]|ric\.|appl\.?)\s*(?:nn?\.|n°|nº)?\s*(\d{1,5})\s+del\s+(\d{4})", I)
 _APP_WORD = r"(?:ricors[oi]|ric\.|appl\.?|application|requ[êe]te|domanda|istanza|r\.\s?g\.)"
 _APPNO_AFTER = re.compile(
-    rf"^\s*(?:\[\s*GC\s*\]\s*)?,?\s*(?:\(\s*d[ée][ce]?\.?\s*\)\s*,?\s*)?(?:\(?\s*{_APP_WORD}\s*)?(?:nn?\.|n°|nº|no\.)?\s*"
-    rf"(?P<n>{_APPNO}(?:\s*(?:,|e|ed|and|;)\s*{_APPNO})*)", I)
+    rf"^\s*,?\s*(?:\(?\s*{_APP_WORD}\s*)?(?:nn?\.|n°|nº|nos?\.?)?\s*"
+    rf"(?P<n>{_APPNO}(?:\s*(?:,|e|ed|and|et|;)\s*{_APPNO})*)", I)
 _APPNO_BEFORE = re.compile(
     rf"{_APP_WORD}\s*(?:nn?\.|n°|nº|no\.)?\s*(?P<n>{_APPNO}(?:\s*(?:,|e|ed)\s*{_APPNO})*)\s*[,;:]?\s*(?:cause?\s+)?\)?\s*[,;:]?\s*$", I)
 
@@ -251,7 +253,7 @@ def find_citations(text: str) -> List[EchrCitation]:
         if not scan:
             continue
         a_start, a_end = scan
-        applicant = text[a_start:a_end].strip()
+        applicant = text[a_start:a_end].strip().lstrip("*")
         resp_codes = []
         for part in re.split(r"\s*(?:,|\be\b|\bed\b|\band\b|\bet\b)\s*", m["resp"], flags=I):
             code = state_code(part)
@@ -261,6 +263,8 @@ def find_citations(text: str) -> List[EchrCitation]:
             continue
         pre = text[max(0, a_start - 260, last_end):a_start]
         end = m.end()
+        if text[a_start] == "*" and text[end:end + 1] == "*":   # italic case name in Markdown
+            end += 1
 
         # ordinal "(n. 2)" and application numbers right after the state
         ordinal = 0
@@ -268,6 +272,12 @@ def find_citations(text: str) -> List[EchrCitation]:
         if om:
             ordinal = int(om[1] or om[2])
             end += om.end()
+        # Both markers belong to this citation, including when no number follows.
+        # The Court writes "Malhous v. the Czech Republic (dec.) [GC], no. ...".
+        qualifier_start = end
+        while (qualifier := _QUALIFIER.match(text, end)):
+            end = qualifier.end()
+        qualifiers = text[qualifier_start:end]
         appnos: List[str] = []
         am = _APPNO_AFTER.match(text[end:end + 90])
         if am:
@@ -299,7 +309,8 @@ def find_citations(text: str) -> List[EchrCitation]:
                 date = parse_date(best["d"])
                 start = a_start - (len(pre_win) - best.start())
         if not date:
-            dm = re.match(rf"^\s*[,(]?\s*{_DATE_PREFIX}{DATE_RE.pattern}", text[end:end + 60], I)
+            dm = re.match(rf"^\s*[,(]?\s*(?:§{{1,2}}\s*[\d, –-]+,\s*)?{_DATE_PREFIX}{DATE_RE.pattern}",
+                          text[end:end + 60], I)
             if dm:
                 tail = text[end + dm.end():end + dm.end() + 110]
                 next_party = RESP_RE.search(tail)
@@ -314,7 +325,7 @@ def find_citations(text: str) -> List[EchrCitation]:
                     if text[end:end + 1] == ")":
                         end += 1
         if not date:
-            ym = re.match(r"^\s*(?:\[GC\]\s*|\(GC\)\s*)?,\s*((?:19[5-9]|20[0-2])\d)\s*(?=[,;)]|\s*$|\s+(?:par|§|p\.))", text[end:end + 30])
+            ym = re.match(r"^\s*,\s*((?:19[5-9]|20[0-2])\d)\s*(?=[,;)]|\s*$|\s+(?:par|§|p\.))", text[end:end + 30])
             if ym:
                 date = ym.group(1)
                 end += ym.end(1)
@@ -322,16 +333,18 @@ def find_citations(text: str) -> List[EchrCitation]:
         win = text[max(0, start - 150):start]
         far = text[max(0, start - 600):start]
         cue = "near" if CUE_RE.search(win) else ("far" if CUE_RE.search(far) else "")
-        chamber = "GC" if re.search(r"grande\s+camera|\bGC\b|grand\s+chamber", win + text[end:end + 8], I) else (
-            "SEC" if re.search(r"\bsez(?:ione|\.)|\b(?:prima|seconda|terza|quarta|quinta)\s+sezione", win, I) else "")
-        decision = bool(_DECISION.search(text[max(0, start - 60):start] + text[start:end + 40]))
+        # Court cues can introduce a list. Its formation and decision markers cannot.
+        local = pre[-150:].rsplit(";", 1)[-1]
+        chamber = "GC" if _GRAND_CHAMBER.search(local) or _GRAND_CHAMBER.search(qualifiers) else (
+            "SEC" if re.search(r"\bsez(?:ione|\.)|\b(?:prima|seconda|terza|quarta|quinta)\s+sezione", local, I) else "")
+        decision = bool(_DECISION.search(local) or _DECISION.search(qualifiers))
         cjeu = bool(_CJEU_NEAR.search(text[max(0, start - 70):end + 70])) or bool(
             _COMMISSION.match(fold(applicant)))
         if cjeu:
             last_end = end
             continue
         # a state against a state is the war, not Strasbourg, unless the court is named
-        if state_code(applicant) and not cue:
+        if state_code(applicant) and not (cue or appnos):
             continue
         # the court words that lead straight into it belong to the citation
         lead = _LEAD.search(text[max(0, start - 140):start])

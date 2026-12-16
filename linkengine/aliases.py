@@ -268,7 +268,11 @@ ALIASES: List[Alias] = [
     # are not URN-able, so the URN is just the alias token).
     # "CEDU" followed by a pronouncement ("CEDU, sentenza …") is the Strasbourg *court*
     # (recognizers._COURT_PATTERNS), not the convention — hence the negative lookahead.
-    Alias("CONV_EU_DIR_UOMO", "intl",
+    # Require the Convention name. A bare "Protocollo n. 1" could belong to another treaty.
+    *[Alias(f"CONV_EU_DIR_UOMO_P{n}", "intl", display=f"Protocollo n. {n} alla CEDU",
+            patterns=(rf"\bprot(?:ocollo|\.)\s*(?:n[.°º]?\s*)?{n}\s+(?:alla\s+)?c\.?e\.?d\.?u\.?\b",))
+      for n in range(1, 17)],
+    Alias("CONV_EU_DIR_UOMO", "intl", display="CEDU",
           patterns=(r"convenzione\s+europea\s+dei\s+diritti\s+dell['’]?\s?uomo"
                     # the official title; "Protocollo ... alla Convenzione per la salvaguardia"
                     # is a protocol, whose articles are not the Convention's

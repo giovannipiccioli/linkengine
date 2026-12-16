@@ -126,9 +126,14 @@ engine.extract("Corte EDU, 4 marzo 2014, Grande Stevens e altri c. Italia").rows
   campo `parties` (`de-tommaso:ITA`) e la data si cercano in `data/echr_judgments.tsv.gz`, una riga
   per sentenza dei metadati HUDOC (`tools/build_echr_index.py` lo ricostruisce).
 * **Quando non c'è `urn`.** Nessuna sentenza o più d'una (caso con sentenza di Camera e di Grande
-  Camera citato senza data), un ricorso assente dal dizionario (decisione di irricevibilità,
+  Camera citato senza data né formazione), un ricorso assente dal dizionario (decisione di irricevibilità,
   rapporto della Commissione), una data che non corrisponde. I candidati di una citazione ambigua
   sono in `result.references[i].attrs["candidates"]`.
+* **Grande Camera.** La sigla `[GC]` può distinguere sentenze sullo stesso ricorso, come in
+  `Vegotex International S.A. c. Belgio [GC], n. 49812/09`. Se manca, la formazione resta
+  ignota. Se le parti o i numeri dei ricorsi riuniti sono incompatibili, l’URN resta vuoto.
+* **Protocolli.** `art. 1 Prot. n. 1 CEDU` dà `CONV_EU_DIR_UOMO_P1~art1`, distinto da
+  `CONV_EU_DIR_UOMO~art1`. La citazione deve identificare la Convenzione.
 * Un candidato debole (senza Corte, data né numero di ricorso) si tiene solo se il dizionario ne
   indica la sentenza.
 
@@ -602,14 +607,14 @@ della ricerca, si prega di citare la versione specifica utilizzata.
 
 Formato di citazione consigliato:
 
-Piccioli, Giovanni. linkengine: legal citation recognition and normalization for Italian legal documents. Version 1.1.2. https://github.com/giovannipiccioli/linkengine
+Piccioli, Giovanni. linkengine: legal citation recognition and normalization for Italian legal documents. Version 1.2.0. https://github.com/giovannipiccioli/linkengine
 
 ```bibtex
 @software{linkengine_2026,
   author       = {Piccioli, Giovanni},
   title        = {linkengine: legal citation recognition and normalization for Italian legal documents},
   year         = {2026},
-  version      = {1.1.2},
+  version      = {1.2.0},
   url          = {https://github.com/giovannipiccioli/linkengine},
   note         = {Python library}
 }

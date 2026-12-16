@@ -3,10 +3,9 @@
     python tools/build_echr_index.py ~/Documents/trib_data_unzipped/ECHR_txt_norm
 
 The folder holds one ``echr_<year>.csv`` per year, pipe-separated, with at least the columns
-``ecli, docname, appno, respondent, doctype`` (the output of the project's HUDOC scraper).
+``ecli, docname, appno, respondent`` and optionally ``doctypebranch`` (HUDOC metadata).
 One line per judgment: ``ecli, respondents (+), ordinal, applicant slug, other applicants
-(|), applications (|), display name``. Rerun it when new judgments are added; the file is
-rebuilt whole, about 270 KB.
+(|), applications (|), display name, chamber``. Rerun it when new judgments are added.
 """
 import csv
 import glob
@@ -23,6 +22,7 @@ _PREFIX = re.compile(r"^(?:CASE OF|AFFAIRE|ARR[ÊE]T|CASE)\s+", re.I)
 _VS = re.compile(r"\s*(?:\bv\.|\bc\.|\bcontre\b|\bagainst\b|\bvs\.?)\s+", re.I)
 _ORDINAL = re.compile(r"\(\s*(?:N[°ºo]?\.?|no\.?|nr\.?)\s*(\d+)\s*\)|\(\s*(\d)\s*\)", re.I)
 _ECLI = re.compile(r"ECLI:CE:ECHR:\d{4}:\d{4}(?:JUD|DEC)\d{9}")
+_CHAMBER = {"GRANDCHAMBER": "GC", "DECGRANDCHAMBER": "GC", "CHAMBER": "CH", "DECCHAMBER": "CH"}
 
 
 def rows(folder):
@@ -54,7 +54,7 @@ def main(folder, out=DATA_FILE):
         segs = [x for x in applicant_segments(left_clean)[1:] if x != slug]
         appnos = "|".join(a.strip() for a in r["appno"].split(";") if a.strip())
         lines.append("\t".join([r["ecli"], resp, str(ordinal), slug, "|".join(segs), appnos,
-                                display_name(left_clean)]))
+                                display_name(left_clean), _CHAMBER.get(r.get("doctypebranch"), "")]))
     lines.sort()
     with gzip.GzipFile(out, "wb", mtime=0) as fh:
         fh.write(("\n".join(lines) + "\n").encode("utf-8"))

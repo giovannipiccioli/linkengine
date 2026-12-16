@@ -20,7 +20,7 @@ from .geo import (AUTONOMOUS_TAX_CITY_TO_GEO, AUTONOMOUS_TAX_GEO_NAMES, city_nam
                   region_name)
 from .normalize import (build_nir, build_regional_nir, build_celex, build_celex_caselaw,
                         normattiva_url, partition_to_locator, LATIN_ORDINAL)
-from .aliases import ALIAS_NIR, ALIAS_CELEX, alias_nir
+from .aliases import ALIAS_NIR, ALIAS_CELEX, ALIAS_DISPLAY, INTL_ALIASES, alias_nir
 from .act_kinds import display_name_for_nir
 from . import echr
 from .text import fold
@@ -260,9 +260,9 @@ def _legislation_urn(row):
     if scope == 'comunitario':
         return _eu_urn(row)
     if scope == 'internazionale':
-        if alias == 'CONV_EU_DIR_UOMO':
+        if alias in INTL_ALIASES:
             loc = partition_to_locator(part, ('comma',))
-            return "CONV_EU_DIR_UOMO" + (f"~{loc}" if loc else "")
+            return alias + (f"~{loc}" if loc else "")
         return None
     # nazionale
     if alias in ALIAS_NIR:
@@ -576,9 +576,9 @@ def urn_to_text(urn: str) -> str:
         return _prax_to_text(urn[len("PRAX:"):])
     if urn.startswith("DEL:CO"):
         return _local_delibera_to_text(urn)
-    if urn.startswith("CONV_EU_DIR_UOMO"):
-        _, loc = _split_locator(urn)
-        return f"{loc + ' ' if loc else ''}CEDU".strip()
+    if urn.partition("~")[0] in INTL_ALIASES:
+        alias, loc = _split_locator(urn)
+        return f"{loc + ' ' if loc else ''}{ALIAS_DISPLAY[alias]}".strip()
     m = re.fullmatch(r'CEDU:(\d{4}):(\d+)', urn)
     if m:
         return f"Corte EDU, ricorso n. {m.group(2)}/{m.group(1)[2:]}"

@@ -13,8 +13,8 @@ judgment, equal for every citation of it. Two things make that possible.
   ``ecli_from_application``. It reproduces 21,758 of the 21,760 judgments of the HUDOC
   metadata, so a citation that gives both needs no data.
 * A citation that gives only the parties is looked up in ``data/echr_judgments.tsv.gz``, one
-  line per judgment of the HUDOC metadata (built by ``tools/build_echr_index.py``, about
-  270 KB). The lookup key is the *parties field* ``<applicant>[_<n>]:<STATE>[+<STATE>…]`` with
+  line per judgment of the HUDOC metadata (built by ``tools/build_echr_index.py``).
+  The lookup key is the *parties field* ``<applicant>[_<n>]:<STATE>[+<STATE>…]`` with
   the date: the first applicant folded to lower-case ASCII, the Court's own ordinal when
   there is one, the respondent as the HUDOC three-letter code. The same function folds the
   citation and the HUDOC case name, so the two meet. The parties field is a lookup key, not
@@ -219,6 +219,7 @@ class Judgment:
     display: str                    # the case name for rendering, "De Tommaso"
     date: str = ""                  # delivery date, from the ECLI
     kind: str = "JUD"               # JUD | DEC
+    chamber: str = ""               # GC | CH | unknown (including older dictionaries)
 
 
 DATA_FILE = os.path.join(os.path.dirname(__file__), "data", "echr_judgments.tsv.gz")
@@ -238,7 +239,8 @@ def read_judgments(path: str = DATA_FILE) -> List[Judgment]:
             date, kind, _ = parse_ecli(p[0])
             out.append(Judgment(p[0], tuple(p[1].split("+")), int(p[2] or 0), p[3],
                                 tuple(x for x in p[4].split("|") if x),
-                                tuple(x for x in p[5].split("|") if x), p[6], date, kind))
+                                tuple(x for x in p[5].split("|") if x), p[6], date, kind,
+                                p[7] if len(p) > 7 else ""))
     return out
 
 
@@ -317,34 +319,37 @@ class Index:
         return js
 
     def resolve(self, parties: str = "", date: str = "", appnos: Sequence[str] = (),
-                kind: str = "") -> Resolution:
+                kind: str = "", chamber: str = "") -> Resolution:
         """Resolve a citation. ``kind`` is "DEC" for an admissibility decision, "JUD" for a
         judgment, "" when the citation does not say (Italian prose calls judgments "decisioni")."""
         r = self._resolve(parties, date, tuple(appnos))
+        js = r.candidates
         if kind == "DEC":                  # a decision is never the judgment of the same case
-            js = [j for j in r.candidates if j.kind == "DEC"]
-            return self._verdict(js, r.how) if js else Resolution("not_found")
+            js = [j for j in js if j.kind == "DEC"]
+        # Only an explicit [GC] narrows the field. Its omission says nothing in prose.
+        if chamber == "GC" and all(j.chamber for j in js):
+            js = [j for j in js if j.chamber == "GC"]
+        if len(js) != len(r.candidates):
+            return self._verdict(js, r.how) if js else Resolution("not_found", "conflict")
         return r
 
     def _resolve(self, parties: str, date: str, appnos: Tuple[str, ...]) -> Resolution:
         slug, ordinal, states = split_parties(parties)
-        # 1. the application number names the case; the date picks among its judgments
-        js = self._uniq(j for a in appnos for j in self.by_appno.get(a, ()))
-        if js:
-            if date:
-                dated = [j for j in js if _date_matches(date, j.date)]
-                if dated:
-                    return self._verdict(dated, "appno+date")
-                if len(date) == 10:
-                    return Resolution("not_found", "appno-other-date")
-            elif len(js) == 1:
-                return Resolution("resolved", "appno", js)
-            else:
-                return Resolution("ambiguous", "appno", js)
+        # 1. All the applications must belong to the same case, as must the parties.
         if appnos:
-            # an application the dictionary does not hold (a decision, a Commission report):
-            # never the namesake judgment
-            return Resolution("not_found", "appno-unknown")
+            js = self.by_appno.get(appnos[0], ())
+            if not js:
+                return Resolution("not_found", "appno-unknown")
+            js = [j for j in js if set(appnos) <= set(j.appnos) and set(states) <= set(j.respondents)
+                  and (not slug or PLACEHOLDER.match(slug) or
+                       any(name_score(slug, n) >= 0.82 for n in (j.applicant,) + j.alts))]
+            if not js:
+                return Resolution("not_found", "conflict")
+            if date:
+                js = [j for j in js if _date_matches(date, j.date)]
+                if not js:
+                    return Resolution("not_found", "appno-other-date")
+            return self._verdict(js, "appno+date" if date else "appno")
         if not slug:
             return Resolution("not_found")
         resp_ok = lambda j: set(states) <= set(j.respondents)    # noqa: E731
@@ -396,8 +401,9 @@ def _g(row, key: str) -> str:
 def resolve_row(row) -> Resolution:
     """Resolution of the Corte EDU citation a feature row describes."""
     appno = row_application(row)
-    return index().resolve(_g(row, "parties"), _g(row, "doc-date"), [appno] if appno else [],
-                           "DEC" if _g(row, "doc-type") == "DEC" else "")
+    appnos = _g(row, "appnos").split() or ([appno] if appno else [])
+    return index().resolve(_g(row, "parties"), _g(row, "doc-date"), appnos,
+                           "DEC" if _g(row, "doc-type") == "DEC" else "", _g(row, "section"))
 
 
 # ── rendering ─────────────────────────────────────────────────────────────────
